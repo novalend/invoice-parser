@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+
 class FileExtension
 {
     // Constantes des extensions de fichiers supportées
