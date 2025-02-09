@@ -62,108 +62,8 @@ Pour exécuter tous les tests dans le projet, tu peux utiliser :
    ```bash
   docker-compose exec app php vendor/bin/phpunit
    ```
-# Test Technique - Gestion de Contacts et de Lots
 
-## Contexte et Projet
-
-Ce projet sert de base pour un test technique d'une heure. L'objectif est de développer une application permettant de gérer des **contacts** et des **lots** associés. 
-
-### Fonctionnalités de base attendues :
-1. Les **contacts** peuvent être créés, lus, mis à jour et supprimés (CRUD).
-2. Les **lots** peuvent être créés et associés à des contacts.
-3. Le **frontend** (en Vue.js) doit communiquer avec le **backend** (en Symfony).
-4. Une interface doit permettre d'associer un **lot** à un **contact** via le frontend.
-
-![Logo de l'application](./Vite_App.png "Logo de l'application")
-
-
-
-## Procédure d'installation
-
-### Prérequis :
-- Docker et Docker Compose
-- Node.js (dans l'image Docker)
-- Composer (dans l'image Docker pour Symfony)
-
-### Étapes pour lancer l'application :
-
-1. **Cloner le dépôt :**
-   ```bash
-   git clone <URL_DU_DEPOT>
-   cd <NOM_DU_DEPOT>
-   ```
-
-2. **Lancer le conteneurs Docker SYMFONY :**
-   ```bash
-   docker-compose up --build
-   ```
-
-3. **Lancer le conteneurs Docker VUEJS :**
-   ```bash
-   cd vue-project/
-   docker-compose up --build
-   ```
-   
-5. **Configurer le backend Symfony :**
-
-   - Accéder au conteneur backend :
-      ```bash
-      docker exec -it symfony_api_php bash
-      ```
-
-   - Installer les composants :
-      ```bash
-      composer install
-      ```
-
-    - Créer la base de donnée :
-       ```bash
-       php bin/console doctrine:database:create
-       ```
-
-    - Appliquer les migrations pour créer les tables :
-      ```bash
-      php bin/console doctrine:migrations:migrate
-      ```
-
-6. **Configurer le frontend Vue.js :**
-
-   - (Optionnel) Se au conteneur Vue.js :
-      ```bash
-      docker exec -it <non_du_container> sh
-      ```
-
-7. **Accéder à l'application :**
-   - Frontend : http://127.0.0.1:3000
-   - Backend : http://127.0.0.1:8000
-
-
----
-
-# Sujet du Test Technique
-## Objectifs
-
-1. Rendre possible toutes les actions classiques (CRUD) des contacts et des lots :
-
-   - Backend : Implémenter les routes nécessaires pour les opérations CRUD sur les entités Contact et Lot.
-   - Frontend : Créer des formulaires et des boutons pour les actions CRUD.
-
-2. Créer et configurer l'entité Lot dans le système :
-
-   - Ajouter une entité Lot côté backend avec Doctrine.
-   - Configurer les relations nécessaires avec les contacts (Many-to-One ou Many-to-Many).
-
-3. Modifier le frontend pour communiquer avec le backend :
-
-   - Ajouter des appels API pour récupérer, créer, mettre à jour et supprimer des lots et des contacts.
-   - Afficher les données des lots dans l’interface utilisateur.
-
-4. Associer un lot à un contact via le frontend :
-   - Ajouter un formulaire ou une interface pour permettre à l'utilisateur de lier un lot à un contact.
-
-
-
- Modifications apportées:
+Modifications apportées:
 
 Séparation du traitement JSON et CSV : Le code a été refactorisé pour séparer clairement le traitement des fichiers JSON et CSV dans des méthodes dédiées. Cette séparation respecte le principe de responsabilité unique (SRP) du SOLID, permettant ainsi une meilleure lisibilité et une gestion des erreurs plus propre.
 
@@ -180,5 +80,3 @@ Encapsulation des données : Ajouter des getters et setters dans l’entité Inv
 Requêtes SQL flexibles avec QueryBuilder : Remplacer les requêtes SQL écrites en dur par l’utilisation de QueryBuilder pour rendre les requêtes plus modulables, sécurisées et faciles à maintenir.
 
 Ajout de logs : Ajouter des logs pour suivre l'exécution du programme et faciliter le débogage en cas d'erreurs, en s'appuyant sur le principe de l'observabilité pour améliorer la traçabilité et le suivi des actions.
-
-....
