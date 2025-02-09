@@ -15,4 +15,13 @@ class InvoiceRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Invoice::class);
     }
+
+    //J’ai appliqué le Repository Pattern via InvoiceRepository
+    
+    public function save(Invoice $invoice): void
+    {
+        $entityManager = $this->getEntityManager(); 
+        $entityManager->persist($invoice);
+        $entityManager->flush();
+    }
 }
