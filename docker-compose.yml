@@ -21,7 +21,7 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: '!ChangeMe!'
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./postgres_data:/var/lib/postgresql/data
     networks:
       - symfony_network
     ports:
