@@ -2,67 +2,62 @@
 
 declare(strict_types=1);
 
-
 namespace App\Service;
 
-use Doctrine\ORM\EntityManagerInterface;
-
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class InvoiceParser
 {
-    private EntityManagerInterface $em;
+    private ParameterBagInterface $parameters;
 
-    public function __construct(EntityManagerInterface $em)
+    public function __construct(ParameterBagInterface $parameters)
     {
-        $this->em = $em;
+        $this->parameters = $parameters;
     }
 
-    public function parse(string $fp): void
+    /**
+     * @throws \Exception
+     */
+    public function parseFilesFromFolder(string $folderpath): array|object
     {
-        if (str_contains($fp, 'json')) {        //Pour les json
-            $f = file_get_contents($fp);
-            $d = preg_split("/\r\n|\n|\r/", $f);
-            $c = 0;
-            $m = "";
-            $n = "";
-            /** Tant qu'il y a une ligne */
-            while(true){
-                if(isset($d[$c])){
-                    if(str_contains($d[$c], "montant")){
-                    $m = explode(": ", $d[$c])[1];
-                    $m = substr($m, 0, strlen($m) - 1);
-                    }
-                    if(str_contains($d[$c], "nom")){
-                    $n = explode(": ", $d[$c])[1];
-                    $n = substr($n, 0, strlen($n) - 1);
-                    }
-                    if(str_contains($d[$c], "}")){
-                        $this->em->getConnection()->executeStatement(
-                "UPDATE invoice SET amount = {$m} WHERE name = '{$n}'"
-                    );
-                    }
-                    $c++;
-                }else{
-                break;
-                }
-            }
-        } elseif (str_contains($fp, 'csv')) {   //Pour les json
+        // Si les fichiers sont très volumineux, ça peut être problématique (Saturation de la RAM)
+        $folder = $this->parameters->get('kernel.project_dir') . $folderpath;
 
-
-            $d = array_map(function($r) {
-                return str_getcsv($r, "\t");
-            }, file($fp));
-            $c = 0;
-                while(true){
-                if(isset($d[$c])){
-                    $this->em->getConnection()->executeStatement(
-                        "UPDATE invoice SET amount = {$d[$c][0]} WHERE name = '{$d[$c][2]}'"
-                    );
-                    $c++;
-                }else{
-                    break;
-                }
-                }
+        if (!is_dir($folder)) {
+            throw new \Exception("The folder doesn't exist, specified path: $folder");
         }
+
+        $filePaths = $this->getPathFiles($folder);
+
+        $data = [];
+
+        foreach ($filePaths as $filepath) {
+
+            if (!file_exists($filepath) || !is_readable($filepath)) {
+                throw new \Exception("File can't be access or read: " . $filepath);
+            }
+
+            $fileParser = new FileParser();
+
+            // On pourrait vouloir un array et pas un object (exemple: XML)
+            $data [] = $fileParser->parse($filepath, false);
+        }
+
+        return array_merge(...$data);
     }
+
+    private function getPathFiles($folder): array
+    {
+        $filePaths = [];
+        $iterator = new \DirectoryIterator($folder);
+
+        foreach ($iterator as $fileinfo) {
+            if ($fileinfo->isFile()) {
+                $filePaths[] = $fileinfo->getPathname();
+            }
+        }
+
+        return $filePaths;
+    }
+
 }
