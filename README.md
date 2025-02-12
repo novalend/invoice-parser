@@ -49,16 +49,16 @@ Pour parser les fichiers de factures (`json` ou `csv`), exécute la commande sui
 
 Cette commande va charger et parser les fichiers, puis mettre à jour les enregistrements dans la base de données.
 
-### 2. Lancer les tests unitaires
+### 2. Lancer les tests
 
 Pour vérifier le bon fonctionnement de l'application, tu peux exécuter les tests unitaires via PHPUnit. Pour cela, utilise la commande suivante :
 
    ```bash
-  docker-compose exec app php vendor/bin/phpunit tests/InvoiceParserTest.php
+  docker-compose exec app php vendor/bin/phpunit tests/InvoiceParserIntegrationTest.php --testdox
    ```
 
 Pour exécuter tous les tests dans le projet, tu peux utiliser :
 
    ```bash
-  docker-compose exec app php vendor/bin/phpunit
+  docker-compose exec app php vendor/bin/phpunit --testdox
    ```
