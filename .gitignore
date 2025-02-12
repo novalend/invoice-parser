@@ -1,3 +1,5 @@
+/.idea/
+/postgres_data/
 
 ###> symfony/framework-bundle ###
 /.env.local
