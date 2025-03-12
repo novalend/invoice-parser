@@ -1,0 +1,14 @@
+[
+  {
+    "montant": 670.43,
+    "devise": "EUR",
+    "nom": "Frank Green",
+    "date": "2025-02-03"
+  },
+  {
+    "montant": 852.38,
+    "devise": "USD",
+    "nom": "John Doe",
+    "date": "2025-02-04"
+  }
+]
