@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Domain\Invoice\Parser\ParserFactory;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Application\Command\UpdateInvoiceAmountCommand;
+use App\Application\Handler\UpdateInvoiceAmountHandler;
 
 class InvoiceParser
 {
-    private EntityManagerInterface $em;
     private ParserFactory $parserFactory;
+    private UpdateInvoiceAmountHandler $handler;
 
     public function __construct(
-        EntityManagerInterface $em,
-        ParserFactory $parserFactory
+        ParserFactory $parserFactory,
+        UpdateInvoiceAmountHandler $handler
     ) {
-        $this->em = $em;
         $this->parserFactory = $parserFactory;
+        $this->handler = $handler;
     }
 
     public function parse(string $fp): void
@@ -29,13 +30,13 @@ class InvoiceParser
         $invoices = $parser->parse($content);
 
         foreach ($invoices as $invoice) {
-            $amount = $invoice['amount'];
-            $name = $invoice['name'];
-
-            $this->em->getConnection()->executeStatement(
-                "UPDATE invoice SET amount = :amount WHERE name = :name",
-                ['amount' => $amount, 'name' => $name]
+            $command = new UpdateInvoiceAmountCommand(
+                $invoice['name'],
+                $invoice['amount'],
+                $invoice['currency'],
             );
+
+            ($this->handler)($command);
         }
     }
 }
