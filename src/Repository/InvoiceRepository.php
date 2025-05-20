@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Entity\Invoice;
+use App\Domain\Invoice\Entity\Invoice;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
