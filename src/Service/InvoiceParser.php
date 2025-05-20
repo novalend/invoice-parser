@@ -4,36 +4,29 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Service\Parser\InvoiceJsonParser;
-use App\Service\Parser\InvoiceCsvParser;
+use App\Domain\Invoice\Parser\ParserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 
 class InvoiceParser
 {
     private EntityManagerInterface $em;
-    private InvoiceJsonParser $jsonParser;
-    private InvoiceCsvParser $csvParser;
+    private ParserFactory $parserFactory;
 
     public function __construct(
         EntityManagerInterface $em,
-        InvoiceJsonParser $jsonParser,
-        InvoiceCsvParser $csvParser
+        ParserFactory $parserFactory
     ) {
         $this->em = $em;
-        $this->jsonParser = $jsonParser;
-        $this->csvParser = $csvParser;
+        $this->parserFactory = $parserFactory;
     }
 
     public function parse(string $fp): void
     {
         $content = file_get_contents($fp);
-        $invoices = [];
+        $extension = pathinfo($fp, PATHINFO_EXTENSION);
+        $parser = $this->parserFactory->getParserFor($extension);
 
-        if (str_contains($fp, 'json')) {
-            $invoices = $this->jsonParser->parse($content);
-        } elseif (str_contains($fp, 'csv')) {
-            $invoices = $this->csvParser->parse($content);
-        }
+        $invoices = $parser->parse($content);
 
         foreach ($invoices as $invoice) {
             $amount = $invoice['amount'];
