@@ -17,9 +17,12 @@ services:
         resource: '../src/'
         exclude:
             - '../src/DependencyInjection/'
-            - '../src/Entity/'
             - '../src/Kernel.php'
 
-    App\Command\:
-        resource: '../src/Command'
-        tags: ['console.command']
+    App\Domain\Invoice\Parser\:
+        resource: '../src/Domain/Invoice/Parser/'
+        tags: ['app.invoice_parser']
+
+    App\Domain\Invoice\Parser\ParserFactory:
+        arguments:
+            $parsers: !tagged_iterator app.invoice_parser

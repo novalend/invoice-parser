@@ -11,6 +11,6 @@ doctrine:
     auto_mapping: true
     mappings:
       App\Entity:
-        dir: '%kernel.project_dir%/src/Entity'
-        prefix: 'App\Entity'
+        dir: '%kernel.project_dir%/src/Domain/Invoice/Entity'
+        prefix: 'App\Domain\Invoice\Entity'
         is_bundle: false

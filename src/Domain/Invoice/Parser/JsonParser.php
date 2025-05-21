@@ -8,20 +8,15 @@ class JsonParser implements InvoiceFileParserInterface
 {
     public function parse(string $content): array
     {
-        $lines = preg_split("/\r\n|\n|\r/", $content);
+        $data = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
         $invoices = [];
-        $amount = '';
-        $name = '';
-
-        foreach ($lines as $line) {
-            if (str_contains($line, 'montant')) {
-                $amount = trim(str_replace('montant: ', '', $line), ',');
-            }
-            if (str_contains($line, 'nom')) {
-                $name = trim(str_replace('nom: ', '', $line), ',');
-            }
-            if (str_contains($line, '}')) {
-                $invoices[] = ['amount' => $amount, 'name' => $name];
+        foreach ($data as $row) {
+            if (isset($row['montant'], $row['devise'], $row['nom'])) {
+                $invoices[] = [
+                    'montant' => $row['montant'],
+                    'currency' => strtoupper($row['devise']),
+                    'name' => $row['nom'],
+                ];
             }
         }
 

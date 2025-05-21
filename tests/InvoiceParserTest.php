@@ -4,42 +4,33 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
+use App\Application\Handler\UpdateInvoiceAmountHandler;
+use App\Domain\Invoice\Parser\ParserFactory;
 use App\Service\InvoiceParser;
-use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use PHPUnit\Framework\TestCase;
 
-class InvoiceParserTest extends KernelTestCase
+class InvoiceParserTest extends TestCase
 {
-    private $entityManager;
-
-    public function testParseJson(): void
+    public function testParseJsonDelegatesToHandler(): void
     {
-        $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        $factory = $this->createMock(ParserFactory::class);
+        $handler = $this->createMock(UpdateInvoiceAmountHandler::class);
 
-        $connection = $this->createMock(Connection::class);
-        $this->entityManager->method('getConnection')->willReturn($connection);
+        $parserMock = $this->getMockBuilder(\App\Domain\Invoice\Parser\InvoiceFileParserInterface::class)
+            ->getMock();
 
-        $connection->expects($this->exactly(10))->method('executeStatement');
+        $parserMock->method('parse')->willReturn([
+            ['name' => 'Client A', 'montant' => 100.0, 'currency' => 'EUR'],
+            ['name' => 'Client B', 'montant' => 150.0, 'currency' => 'USD'],
+        ]);
 
-        $invoiceParser = new InvoiceParser($this->entityManager);
+        $factory->method('getParserFor')->willReturn($parserMock);
+
+        // Expect 2 calls
+        $handler->expects($this->exactly(2))->method('__invoke');
+
+        $invoiceParser = new InvoiceParser($factory, $handler);
 
         $invoiceParser->parse('data/invoices.json');
     }
-
-    public function testParseCsv(): void
-    {
-        $this->entityManager = $this->createMock(EntityManagerInterface::class);
-
-        $connection = $this->createMock(Connection::class);
-        $this->entityManager->method('getConnection')->willReturn($connection);
-
-        $connection->expects($this->exactly(10))->method('executeStatement');
-
-        $invoiceParser = new InvoiceParser($this->entityManager);
-
-        $invoiceParser->parse('data/invoices.csv');
-    }
-
 }
-

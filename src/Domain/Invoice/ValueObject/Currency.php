@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 final class Currency
 {
-    private const ALLOWED = ['EUR', 'USD', 'GBP'];
+    private const ALLOWED = ['EUR', 'USD', 'GBP','JPY'];
 
     private string $value;
 

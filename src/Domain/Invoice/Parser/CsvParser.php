@@ -8,12 +8,19 @@ class CsvParser implements InvoiceFileParserInterface
 {
     public function parse(string $content): array
     {
-        $rows = array_map(fn($line) => str_getcsv($line, "\t"), explode(PHP_EOL, $content));
+        $lines = explode(PHP_EOL, trim($content));
         $invoices = [];
 
-        foreach ($rows as $row) {
-            if (count($row) >= 2) {
-                $invoices[] = ['name' => trim($row[0]), 'amount' => trim($row[1])];
+        foreach ($lines as $line) {
+            $columns = str_getcsv($line, "\t");
+
+            if (count($columns) >= 3) {
+                [$amount, $currency, $name] = $columns;
+                $invoices[] = [
+                    'name' => trim($name),
+                    'montant' => trim($amount),
+                    'currency' => strtoupper(trim($currency)),
+                ];
             }
         }
 

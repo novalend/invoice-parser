@@ -32,7 +32,7 @@ class InvoiceParser
         foreach ($invoices as $invoice) {
             $command = new UpdateInvoiceAmountCommand(
                 $invoice['name'],
-                $invoice['amount'],
+                $invoice['montant'],
                 $invoice['currency'],
             );
 
