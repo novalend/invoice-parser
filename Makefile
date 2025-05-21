@@ -1,10 +1,12 @@
 PHP_CONTAINER = app
-COMPOSE = docker-compose
+COMPOSE = docker compose
 DOCKER = docker
 
 build:
 	$(COMPOSE) up --build -d
 
+install:
+	$(COMPOSE) exec $(PHP_CONTAINER) composer install
 stop:
 	$(COMPOSE) down
 
@@ -34,3 +36,7 @@ functional:
 
 lint:
 	$(COMPOSE) run --rm $(PHP_CONTAINER) vendor/bin/php-cs-fixer fix
+
+start: build install migrate
+tests: unit functional
+cookie: start tests lint

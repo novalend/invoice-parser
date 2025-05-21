@@ -1,0 +1,26 @@
+name: NOVALEND
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  calculator-fee-ci-pipeline:
+    name: CI NOVALEND TECHNICAL TEST
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker
+        uses: docker/setup-buildx-action@v3
+
+      - name: Run full CI NOVALEND TECHNICAL TEST
+        run: make cookie
+
+      - name: Shut down containers
+        if: always()
+        run: make stop
