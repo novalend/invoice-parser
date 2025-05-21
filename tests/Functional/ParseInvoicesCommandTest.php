@@ -24,11 +24,11 @@ class ParseInvoicesCommandTest extends KernelTestCase
     {
         $tester = $this->getCommandTester();
 
-        $filePath = __DIR__ . '/../../data/' . $relativePath;
+        $filePath = __DIR__.'/../../data/'.$relativePath;
         $this->assertFileExists($filePath, "Test data file $relativePath is missing.");
 
         $tester->execute([
-            'file' => $filePath
+            'file' => $filePath,
         ]);
 
         return $tester;

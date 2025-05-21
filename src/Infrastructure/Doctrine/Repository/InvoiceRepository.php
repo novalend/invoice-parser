@@ -12,8 +12,9 @@ use Doctrine\ORM\EntityManagerInterface;
 final class InvoiceRepository implements InvoiceRepositoryInterface
 {
     public function __construct(
-        private readonly EntityManagerInterface $em
-    ) {}
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
 
     public function findOneByCustomerName(CustomerName $name): ?Invoice
     {

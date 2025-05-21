@@ -7,7 +7,6 @@ namespace App\Tests\Unit\Handler;
 use App\Application\Command\UpdateInvoiceAmountCommand;
 use App\Application\Handler\UpdateInvoiceAmountHandler;
 use App\Domain\Invoice\Entity\Invoice;
-use App\Domain\Invoice\Exception\InvoiceNotFoundException;
 use App\Domain\Invoice\Repository\InvoiceRepositoryInterface;
 use App\Domain\Invoice\ValueObject\Amount;
 use App\Domain\Invoice\ValueObject\Currency;
@@ -34,5 +33,4 @@ class UpdateInvoiceAmountHandlerTest extends TestCase
 
         $this->assertSame(250.0, $invoice->getAmount()->getValue());
     }
-
 }

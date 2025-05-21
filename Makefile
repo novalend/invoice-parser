@@ -24,13 +24,13 @@ invoice:
 	$(COMPOSE) run --rm $(PHP_CONTAINER) php bin/console doctrine:query:sql "SELECT * FROM invoice"
 
 parse-csv:
-	$(COMPOSE) run --rm $(PHP_CONTAINER) php bin/console app:parse data/invoices.json
+	$(COMPOSE) run --rm $(PHP_CONTAINER) php bin/console app:parse data/invoices.csv
 
-unit-test:
+unit:
 	$(COMPOSE) run --rm $(PHP_CONTAINER) vendor/bin/phpunit --testsuite Unit
 
-functional-test:
+functional:
 	$(COMPOSE) run --rm $(PHP_CONTAINER) vendor/bin/phpunit --testsuite Functional
 
-tests:
-	unit-test functional-test
+lint:
+	$(COMPOSE) run --rm $(PHP_CONTAINER) vendor/bin/php-cs-fixer fix

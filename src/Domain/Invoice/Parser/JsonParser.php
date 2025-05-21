@@ -25,6 +25,6 @@ class JsonParser implements InvoiceFileParserInterface
 
     public function supports(string $extension): bool
     {
-        return strtolower($extension) === 'json';
+        return 'json' === strtolower($extension);
     }
 }

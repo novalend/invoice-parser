@@ -24,7 +24,7 @@ class Invoice
     #[ORM\Column(type: 'string')]
     public string $currency;
 
-    public function __construct(CustomerName $name, Amount $amount,Currency $currency)
+    public function __construct(CustomerName $name, Amount $amount, Currency $currency)
     {
         $this->name = (string) $name;
         $this->amount = $amount->getValue();

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Domain\Invoice\Parser\ParserFactory;
 use App\Application\Command\UpdateInvoiceAmountCommand;
 use App\Application\Handler\UpdateInvoiceAmountHandler;
+use App\Domain\Invoice\Parser\ParserFactory;
 
 class InvoiceParser
 {
@@ -15,7 +15,7 @@ class InvoiceParser
 
     public function __construct(
         ParserFactory $parserFactory,
-        UpdateInvoiceAmountHandler $handler
+        UpdateInvoiceAmountHandler $handler,
     ) {
         $this->parserFactory = $parserFactory;
         $this->handler = $handler;

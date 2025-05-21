@@ -14,7 +14,7 @@ final class UpdateInvoiceAmountCommand
     public readonly Amount $amount;
     public readonly Currency $currency;
 
-    public function __construct(string $name, float|string $amount,string $currency)
+    public function __construct(string $name, float|string $amount, string $currency)
     {
         $this->customerName = new CustomerName($name);
         $this->amount = new Amount($amount);

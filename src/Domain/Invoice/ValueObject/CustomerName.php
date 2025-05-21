@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Invoice\ValueObject;
 
-use InvalidArgumentException;
-
 final class CustomerName
 {
     private string $name;
@@ -14,8 +12,8 @@ final class CustomerName
     {
         $name = trim($name);
 
-        if ($name === '') {
-            throw new InvalidArgumentException('Customer name cannot be empty.');
+        if ('' === $name) {
+            throw new \InvalidArgumentException('Customer name cannot be empty.');
         }
 
         $this->name = $name;

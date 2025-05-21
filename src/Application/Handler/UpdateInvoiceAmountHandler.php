@@ -7,13 +7,13 @@ namespace App\Application\Handler;
 use App\Application\Command\UpdateInvoiceAmountCommand;
 use App\Domain\Invoice\Entity\Invoice;
 use App\Domain\Invoice\Repository\InvoiceRepositoryInterface;
-use App\Domain\Invoice\Exception\InvoiceNotFoundException;
 
 class UpdateInvoiceAmountHandler
 {
     public function __construct(
-        private readonly InvoiceRepositoryInterface $repository
-    ) {}
+        private readonly InvoiceRepositoryInterface $repository,
+    ) {
+    }
 
     public function __invoke(UpdateInvoiceAmountCommand $command): void
     {
@@ -25,6 +25,5 @@ class UpdateInvoiceAmountHandler
         }
 
         $this->repository->save($invoice);
-
     }
 }

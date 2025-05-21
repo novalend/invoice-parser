@@ -24,9 +24,9 @@ class CsvParserTest extends TestCase
     {
         return [
             'missing some fields' => ["100.00\tEUR"],
-            'incomplete structure' => ["IncompleteRowOnlyTwoFields"],
+            'incomplete structure' => ['IncompleteRowOnlyTwoFields'],
             'empty columns' => ["\t\t\t"],
-            'empty line' => [""],
+            'empty line' => [''],
         ];
     }
 
@@ -50,9 +50,9 @@ class CsvParserTest extends TestCase
                     [
                         'name' => 'John Doe',
                         'montant' => '100.00',
-                        'currency' => 'EUR'
-                    ]
-                ]
+                        'currency' => 'EUR',
+                    ],
+                ],
             ],
             'multiple invoices' => [
                 <<<CSV
@@ -64,15 +64,15 @@ CSV
                     [
                         'name' => 'John Doe',
                         'montant' => '100.00',
-                        'currency' => 'EUR'
+                        'currency' => 'EUR',
                     ],
                     [
                         'name' => 'Jane Smith',
                         'montant' => '250.50',
-                        'currency' => 'USD'
-                    ]
-                ]
-            ]
+                        'currency' => 'USD',
+                    ],
+                ],
+            ],
         ];
     }
 

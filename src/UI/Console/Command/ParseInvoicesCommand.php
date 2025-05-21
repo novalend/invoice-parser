@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-
 namespace App\UI\Console\Command;
 
 use App\Service\InvoiceParser;
@@ -22,6 +21,7 @@ class ParseInvoicesCommand extends Command
         parent::__construct();
         $this->parser = $parser;
     }
+
     protected function configure(): void
     {
         $this->addArgument('file', InputArgument::REQUIRED, 'Chemin du fichier à parser');
@@ -31,6 +31,7 @@ class ParseInvoicesCommand extends Command
     {
         $file = $input->getArgument('file');
         $this->parser->parse($file);
+
         return Command::SUCCESS;
     }
 }

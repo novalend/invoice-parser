@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Invoice\ValueObject;
 
-use InvalidArgumentException;
-
 final class Amount
 {
     private float $value;
@@ -17,7 +15,7 @@ final class Amount
         }
 
         if ($value < 0) {
-            throw new InvalidArgumentException('Amount must be greater than or equal to zero.');
+            throw new \InvalidArgumentException('Amount must be greater than or equal to zero.');
         }
 
         $this->value = $value;
@@ -30,6 +28,6 @@ final class Amount
 
     public function __toString(): string
     {
-        return (string)$this->value;
+        return (string) $this->value;
     }
 }

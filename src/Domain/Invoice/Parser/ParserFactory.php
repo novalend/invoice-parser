@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Invoice\Parser;
 
-use RuntimeException;
-
 class ParserFactory
 {
     /**
@@ -26,6 +24,6 @@ class ParserFactory
             }
         }
 
-        throw new RuntimeException("No parser found for extension: " . $extension);
+        throw new \RuntimeException('No parser found for extension: '.$extension);
     }
 }

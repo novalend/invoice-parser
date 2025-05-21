@@ -29,6 +29,6 @@ class CsvParser implements InvoiceFileParserInterface
 
     public function supports(string $extension): bool
     {
-        return strtolower($extension) === 'csv';
+        return 'csv' === strtolower($extension);
     }
 }

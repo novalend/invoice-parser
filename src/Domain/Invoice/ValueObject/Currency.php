@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Invoice\ValueObject;
 
-use InvalidArgumentException;
-
 final class Currency
 {
-    private const ALLOWED = ['EUR', 'USD', 'GBP','JPY'];
+    private const ALLOWED = ['EUR', 'USD', 'GBP', 'JPY'];
 
     private string $value;
 
@@ -17,7 +15,7 @@ final class Currency
         $currency = strtoupper(trim($currency));
 
         if (!in_array($currency, self::ALLOWED, true)) {
-            throw new InvalidArgumentException("Unsupported currency: {$currency}");
+            throw new \InvalidArgumentException("Unsupported currency: {$currency}");
         }
 
         $this->value = $currency;
