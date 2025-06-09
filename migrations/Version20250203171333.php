@@ -14,7 +14,7 @@ final class Version20250203171333 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return '';
+        return 'Creates the invoice table with an auto-incrementing id';
     }
 
     public function up(Schema $schema): void
