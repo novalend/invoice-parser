@@ -24,8 +24,15 @@ class ParseInvoicesCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $this->parser->parse('data/invoices.json');
-        $this->parser->parse('data/invoices.csv');
-        return Command::SUCCESS;
+        try {
+            $countJson = $this->parser->parse('data/invoices.json');
+            $countCsv = $this->parser->parse('data/invoices.csv');
+            $total = $countJson + $countCsv;
+            $output->writeln("<info>Parsing completed successfully. $total invoices imported.</info>");
+            return Command::SUCCESS;
+        } catch (\Throwable $e) {
+            $output->writeln('<error>Error: ' . $e->getMessage() . '</error>');
+            return Command::FAILURE;
+        }
     }
 }

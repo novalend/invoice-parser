@@ -23,3 +23,13 @@ services:
     App\Command\:
         resource: '../src/Command'
         tags: ['console.command']
+
+    App\Service\Parser\JsonParser:
+        tags: ['app.invoice_parser']
+
+    App\Service\Parser\CsvParser:
+        tags: ['app.invoice_parser']
+
+    App\Service\InvoiceParser:
+        arguments:
+            $parsers: !tagged_iterator app.invoice_parser
