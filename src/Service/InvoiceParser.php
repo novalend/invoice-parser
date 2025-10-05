@@ -5,64 +5,62 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Repository\InvoiceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 
+/**  Cette version du code présente plusieurs problèmes majeurs :
+ * Le type de fichier est détecté avec str_contains() au lieu de vérifier l’extension correctement (pathinfo ou str_ends_with).
+ * Le parsing du JSON est fait manuellement ligne par ligne, sans json_decode(), ce qui rend le code fragile et non conforme au format JSON.
+ * Le code exécute directement des requêtes SQL avec concaténation de variables, ce qui crée un risque d’injection SQL et viole la séparation des responsabilités.
+ * Le traitement CSV ne valide pas les colonnes et peut planter sur des données corrompues.
+ * Une version corrigée doit utiliser des classes de parser dédiées (JsonParser, CsvParser) et des méthodes sécurisées d’accès à la base.
+*/
+/**
+
+ * Améliorations :
+ * - Respect du principe Open/Closed (OCP)
+ * - Repository Pattern au lieu de SQL direct
+ * - Validation des données
+ * - Sécurité : fini les injections SQL
+ */
 class InvoiceParser
 {
-    private EntityManagerInterface $em;
+    
 
-    public function __construct(EntityManagerInterface $em)
-    {
-        $this->em = $em;
-    }
-
+    public function __construct(
+        
+        private readonly EntityManagerInterface $em,
+        private readonly InvoiceRepository $invoiceRepository,
+        private readonly iterable $parsers)
+    {}
+      
     public function parse(string $fp): void
     {
-        if (str_contains($fp, 'json')) {        //Pour les json
-            $f = file_get_contents($fp);
-            $d = preg_split("/\r\n|\n|\r/", $f);
-            $c = 0;
-            $m = "";
-            $n = "";
-            /** Tant qu'il y a une ligne */
-            while(true){
-                if(isset($d[$c])){
-                    if(str_contains($d[$c], "montant")){
-                    $m = explode(": ", $d[$c])[1];
-                    $m = substr($m, 0, strlen($m) - 1);
-                    }
-                    if(str_contains($d[$c], "nom")){
-                    $n = explode(": ", $d[$c])[1];
-                    $n = substr($n, 0, strlen($n) - 1);
-                    }
-                    if(str_contains($d[$c], "}")){
-                        $this->em->getConnection()->executeStatement(
-                "UPDATE invoice SET amount = {$m} WHERE name = '{$n}'"
-                    );
-                    }
-                    $c++;
-                }else{
-                break;
-                }
-            }
-        } elseif (str_contains($fp, 'csv')) {   //Pour les json
-
-
-            $d = array_map(function($r) {
-                return str_getcsv($r, "\t");
-            }, file($fp));
-            $c = 0;
-                while(true){
-                if(isset($d[$c])){
-                    $this->em->getConnection()->executeStatement(
-                        "UPDATE invoice SET amount = {$d[$c][0]} WHERE name = '{$d[$c][2]}'"
-                    );
-                    $c++;
-                }else{
-                    break;
-                }
-                }
+  if (!file_exists($fp)) {
+            throw new \RuntimeException("File not found: $fp");
         }
+    
+        $invoices = [];
+    
+        foreach ($this->parsers as $parser) {
+            if ($parser->supports($fp)) {
+                $invoices = $parser->parse($fp);
+                break;
+            }
+        }
+    
+    
+        foreach ($invoices as $invoice) {
+            if (!empty($invoice['name']) && isset($invoice['amount'])) {
+                $this->invoiceRepository->updateAmountByName(
+                    $invoice['name'],
+                    $invoice['amount']
+                );
+            }
+        }
+    
+        $this->em->flush();
+       
     }
 }

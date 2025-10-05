@@ -23,3 +23,8 @@ services:
     App\Command\:
         resource: '../src/Command'
         tags: ['console.command']
+
+ # Configuration pour InvoiceParser avec injection des parsers
+    App\Service\InvoiceParser:
+        arguments:
+            $parsers: !tagged_iterator app.invoice_parser
