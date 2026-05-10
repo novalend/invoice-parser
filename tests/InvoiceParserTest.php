@@ -4,42 +4,49 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
+use App\Entity\Invoice;
 use App\Service\InvoiceParser;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 class InvoiceParserTest extends KernelTestCase
 {
-    private $entityManager;
+    private EntityManagerInterface $em;
+    private InvoiceParser $parser;
 
-    public function testParseJson(): void
+    protected function setUp(): void
     {
-        $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        self::bootKernel();
+        $container = self::getContainer();
+        $this->em = $container->get(EntityManagerInterface::class);
+        $this->parser = $container->get(InvoiceParser::class);
 
-        $connection = $this->createMock(Connection::class);
-        $this->entityManager->method('getConnection')->willReturn($connection);
-
-        $connection->expects($this->exactly(10))->method('executeStatement');
-
-        $invoiceParser = new InvoiceParser($this->entityManager);
-
-        $invoiceParser->parse('data/invoices.json');
+        $this->em->getConnection()->executeStatement('DELETE FROM invoice');
     }
 
-    public function testParseCsv(): void
+    public function testParseJsonInsertsAllInvoices(): void
     {
-        $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        $this->parser->parse('data/invoices.json');
 
-        $connection = $this->createMock(Connection::class);
-        $this->entityManager->method('getConnection')->willReturn($connection);
-
-        $connection->expects($this->exactly(10))->method('executeStatement');
-
-        $invoiceParser = new InvoiceParser($this->entityManager);
-
-        $invoiceParser->parse('data/invoices.csv');
+        $count = $this->em->getRepository(Invoice::class)->count([]);
+        self::assertSame(10, $count, 'Le fichier JSON contient 10 factures, toutes doivent etre persistees.');
     }
 
+    public function testParseCsvInsertsAllInvoices(): void
+    {
+        $this->parser->parse('data/invoices.csv');
+
+        $count = $this->em->getRepository(Invoice::class)->count([]);
+        self::assertSame(10, $count, 'Le fichier CSV contient 10 factures, toutes doivent etre persistees.');
+    }
+
+    public function testParseJsonPersistsCorrectData(): void
+    {
+        $this->parser->parse('data/invoices.json');
+
+        $invoice = $this->em->getRepository(Invoice::class)->findOneBy(['name' => 'John Doe']);
+        self::assertNotNull($invoice, 'La facture "John Doe" doit exister.');
+        self::assertSame(852.38, $invoice->amount);
+        self::assertSame('EUR', $invoice->currency);
+    }
 }
-
