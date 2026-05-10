@@ -17,8 +17,10 @@ class InvoiceParser
         $this->em = $em;
     }
 
-    public function parse(string $fp): void
+    public function parse(string $fp): int
     {
+        $processed = 0;
+
         if (str_contains($fp, 'json')) {        //Pour les json
             $f = file_get_contents($fp);
             $d = preg_split("/\r\n|\n|\r/", $f);
@@ -40,6 +42,7 @@ class InvoiceParser
                         $this->em->getConnection()->executeStatement(
                 "UPDATE invoice SET amount = {$m} WHERE name = '{$n}'"
                     );
+                        $processed++;
                     }
                     $c++;
                 }else{
@@ -58,11 +61,14 @@ class InvoiceParser
                     $this->em->getConnection()->executeStatement(
                         "UPDATE invoice SET amount = {$d[$c][0]} WHERE name = '{$d[$c][2]}'"
                     );
+                    $processed++;
                     $c++;
                 }else{
                     break;
                 }
                 }
         }
+
+        return $processed;
     }
 }
