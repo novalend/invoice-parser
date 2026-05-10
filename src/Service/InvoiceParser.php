@@ -5,69 +5,44 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Invoice;
 use Doctrine\ORM\EntityManagerInterface;
 
 
 class InvoiceParser
 {
-    private EntityManagerInterface $em;
-
-    public function __construct(EntityManagerInterface $em)
+    public function __construct(private readonly EntityManagerInterface $em)
     {
-        $this->em = $em;
     }
 
-    public function parse(string $fp): int
+    public function parse(string $path): int
     {
         $processed = 0;
 
-        if (str_contains($fp, 'json')) {        //Pour les json
-            $f = file_get_contents($fp);
-            $d = preg_split("/\r\n|\n|\r/", $f);
-            $c = 0;
-            $m = "";
-            $n = "";
-            /** Tant qu'il y a une ligne */
-            while(true){
-                if(isset($d[$c])){
-                    if(str_contains($d[$c], "montant")){
-                    $m = explode(": ", $d[$c])[1];
-                    $m = substr($m, 0, strlen($m) - 1);
-                    }
-                    if(str_contains($d[$c], "nom")){
-                    $n = explode(": ", $d[$c])[1];
-                    $n = substr($n, 0, strlen($n) - 1);
-                    }
-                    if(str_contains($d[$c], "}")){
-                        $this->em->getConnection()->executeStatement(
-                "UPDATE invoice SET amount = {$m} WHERE name = '{$n}'"
-                    );
-                        $processed++;
-                    }
-                    $c++;
-                }else{
-                break;
-                }
+        if (str_contains($path, 'json')) {
+            $rows = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+            foreach ($rows as $row) {
+                $invoice = new Invoice();
+                $invoice->name = $row['nom'];
+                $invoice->amount = (float) $row['montant'];
+                $invoice->currency = $row['devise'];
+                $this->em->persist($invoice);
+                $processed++;
             }
-        } elseif (str_contains($fp, 'csv')) {   //Pour les json
-
-
-            $d = array_map(function($r) {
-                return str_getcsv($r, "\t");
-            }, file($fp));
-            $c = 0;
-                while(true){
-                if(isset($d[$c])){
-                    $this->em->getConnection()->executeStatement(
-                        "UPDATE invoice SET amount = {$d[$c][0]} WHERE name = '{$d[$c][2]}'"
-                    );
-                    $processed++;
-                    $c++;
-                }else{
-                    break;
-                }
-                }
+        } elseif (str_contains($path, 'csv')) {
+            $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            foreach ($lines as $line) {
+                $columns = str_getcsv($line, "\t");
+                $invoice = new Invoice();
+                $invoice->amount = (float) $columns[0];
+                $invoice->currency = $columns[1];
+                $invoice->name = $columns[2];
+                $this->em->persist($invoice);
+                $processed++;
+            }
         }
+
+        $this->em->flush();
 
         return $processed;
     }
