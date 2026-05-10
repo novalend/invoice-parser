@@ -2,67 +2,47 @@
 
 declare(strict_types=1);
 
-
 namespace App\Service;
 
+use App\Exception\UnsupportedInvoiceFormatException;
+use App\Service\Reader\InvoiceReaderInterface;
 use Doctrine\ORM\EntityManagerInterface;
-
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 class InvoiceParser
 {
-    private EntityManagerInterface $em;
-
-    public function __construct(EntityManagerInterface $em)
-    {
-        $this->em = $em;
+    /**
+     * @param iterable<InvoiceReaderInterface> $readers
+     */
+    public function __construct(
+        #[AutowireIterator('app.invoice_reader')]
+        private readonly iterable $readers,
+        private readonly EntityManagerInterface $em,
+    ) {
     }
 
-    public function parse(string $fp): void
+    public function parse(string $path): int
     {
-        if (str_contains($fp, 'json')) {        //Pour les json
-            $f = file_get_contents($fp);
-            $d = preg_split("/\r\n|\n|\r/", $f);
-            $c = 0;
-            $m = "";
-            $n = "";
-            /** Tant qu'il y a une ligne */
-            while(true){
-                if(isset($d[$c])){
-                    if(str_contains($d[$c], "montant")){
-                    $m = explode(": ", $d[$c])[1];
-                    $m = substr($m, 0, strlen($m) - 1);
-                    }
-                    if(str_contains($d[$c], "nom")){
-                    $n = explode(": ", $d[$c])[1];
-                    $n = substr($n, 0, strlen($n) - 1);
-                    }
-                    if(str_contains($d[$c], "}")){
-                        $this->em->getConnection()->executeStatement(
-                "UPDATE invoice SET amount = {$m} WHERE name = '{$n}'"
-                    );
-                    }
-                    $c++;
-                }else{
-                break;
-                }
-            }
-        } elseif (str_contains($fp, 'csv')) {   //Pour les json
+        $reader = $this->findReader($path);
 
-
-            $d = array_map(function($r) {
-                return str_getcsv($r, "\t");
-            }, file($fp));
-            $c = 0;
-                while(true){
-                if(isset($d[$c])){
-                    $this->em->getConnection()->executeStatement(
-                        "UPDATE invoice SET amount = {$d[$c][0]} WHERE name = '{$d[$c][2]}'"
-                    );
-                    $c++;
-                }else{
-                    break;
-                }
-                }
+        $processed = 0;
+        foreach ($reader->read($path) as $invoice) {
+            $this->em->persist($invoice);
+            $processed++;
         }
+        $this->em->flush();
+
+        return $processed;
+    }
+
+    private function findReader(string $path): InvoiceReaderInterface
+    {
+        foreach ($this->readers as $reader) {
+            if ($reader->supports($path)) {
+                return $reader;
+            }
+        }
+
+        throw new UnsupportedInvoiceFormatException($path);
     }
 }
