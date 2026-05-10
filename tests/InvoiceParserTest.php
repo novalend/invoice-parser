@@ -26,18 +26,22 @@ class InvoiceParserTest extends KernelTestCase
 
     public function testParseJsonInsertsAllInvoices(): void
     {
+        $expected = count(json_decode(file_get_contents('data/invoices.json'), true));
+
         $this->parser->parse('data/invoices.json');
 
         $count = $this->em->getRepository(Invoice::class)->count([]);
-        self::assertSame(10, $count, 'Le fichier JSON contient 10 factures, toutes doivent etre persistees.');
+        self::assertSame($expected, $count, 'Toutes les factures du JSON doivent etre persistees.');
     }
 
     public function testParseCsvInsertsAllInvoices(): void
     {
+        $expected = count(file('data/invoices.csv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+
         $this->parser->parse('data/invoices.csv');
 
         $count = $this->em->getRepository(Invoice::class)->count([]);
-        self::assertSame(10, $count, 'Le fichier CSV contient 10 factures, toutes doivent etre persistees.');
+        self::assertSame($expected, $count, 'Toutes les factures du CSV doivent etre persistees.');
     }
 
     public function testParseJsonPersistsCorrectData(): void
