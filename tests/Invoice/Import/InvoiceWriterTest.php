@@ -52,9 +52,18 @@ final class InvoiceWriterTest extends TestCase
         ]);
 
         self::assertSame(2, $affected);
-        self::assertStringContainsString('INSERT INTO invoice (name, amount_cents, currency) VALUES (?, ?, ?), (?, ?, ?)', $sql);
-        // Flattened as [name, cents, currency, name, cents, currency].
-        self::assertSame(['Frank Green', 67043, 'EUR', 'Jane Smith', 13587, 'USD'], $params);
+        self::assertStringContainsString(
+            'INSERT INTO invoice (name, amount_cents, currency, invoice_date, created_at, updated_at) '
+            . 'VALUES (?, ?, ?, ?, NOW(), NOW()), (?, ?, ?, ?, NOW(), NOW())',
+            $sql,
+        );
+        // Idempotent insert: duplicates on the identity tuple are skipped.
+        self::assertStringContainsString(
+            'ON CONFLICT (name, amount_cents, currency, invoice_date) DO NOTHING',
+            $sql,
+        );
+        // Flattened as [name, cents, currency, date, ...] (no date here => null).
+        self::assertSame(['Frank Green', 67043, 'EUR', null, 'Jane Smith', 13587, 'USD', null], $params);
     }
 
     public function testUpdateBuildsMatchByNameStatementWithTypeCastsOnFirstRow(): void
@@ -73,16 +82,19 @@ final class InvoiceWriterTest extends TestCase
             });
 
         (new InvoiceWriter($connection))->write(
-            [new InvoiceData('Frank Green', 67043, 'EUR')],
+            [new InvoiceData('Frank Green', 67043, 'EUR', '2025-02-03')],
             WriteMode::Update,
         );
 
         self::assertStringContainsString('UPDATE invoice AS i', $sql);
-        self::assertStringContainsString('SET amount_cents = v.amount_cents, currency = v.currency', $sql);
+        self::assertStringContainsString(
+            'SET amount_cents = v.amount_cents, currency = v.currency, invoice_date = v.invoice_date, updated_at = NOW()',
+            $sql,
+        );
         self::assertStringContainsString('WHERE i.name = v.name', $sql);
         // First VALUES row carries explicit casts so PostgreSQL infers types.
-        self::assertStringContainsString('(?::text, ?::integer, ?::text)', $sql);
-        self::assertSame(['Frank Green', 67043, 'EUR'], $params);
+        self::assertStringContainsString('(?::text, ?::integer, ?::text, ?::date)', $sql);
+        self::assertSame(['Frank Green', 67043, 'EUR', '2025-02-03'], $params);
     }
 
     public function testChunksIntoBatchesOfExactSizeAndSumsAffected(): void
@@ -95,7 +107,7 @@ final class InvoiceWriterTest extends TestCase
         $connection->expects($this->exactly(3))
             ->method('executeStatement')
             ->willReturnCallback(function (string $sql, array $params) use (&$batchParamCounts): int {
-                $rowsInBatch = \count($params) / 3; // 3 columns per row
+                $rowsInBatch = \count($params) / 4; // 4 bind params per row
                 $batchParamCounts[] = (int) $rowsInBatch;
 
                 return (int) $rowsInBatch;

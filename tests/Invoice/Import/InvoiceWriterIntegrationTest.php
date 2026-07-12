@@ -75,6 +75,23 @@ final class InvoiceWriterIntegrationTest extends KernelTestCase
         );
     }
 
+    public function testInsertIsIdempotentOnDuplicateRows(): void
+    {
+        $rows = [
+            new InvoiceData('Frank Green', 67043, 'EUR', '2025-02-03'),
+            new InvoiceData('Jane Smith', 13587, 'USD', '2025-02-03'),
+        ];
+
+        $first = $this->writer->write($rows);
+        self::assertSame(2, $first, 'first import inserts both rows');
+
+        // Re-importing the exact same rows must insert nothing (ON CONFLICT).
+        $second = $this->writer->write($rows);
+        self::assertSame(0, $second, 'duplicates are skipped, not inserted again');
+
+        self::assertSame(2, $this->countRows(), 'no duplicate rows in the table');
+    }
+
     public function testUpdateTouchesOnlyMatchingRowsByName(): void
     {
         $this->seed([
@@ -127,6 +144,11 @@ final class InvoiceWriterIntegrationTest extends KernelTestCase
                 'currency' => $currency,
             ]);
         }
+    }
+
+    private function countRows(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM invoice');
     }
 
     /**

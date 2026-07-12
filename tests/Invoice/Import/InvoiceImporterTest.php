@@ -46,7 +46,7 @@ final class InvoiceImporterTest extends TestCase
         self::assertCount(1, $captured, 'two rows fit in one batch => one statement');
         self::assertStringContainsString('INSERT INTO invoice', $captured[0]['sql']);
         self::assertSame(
-            ['Frank Green', 67043, 'EUR', 'Jane Smith', 13587, 'USD'],
+            ['Frank Green', 67043, 'EUR', '2025-02-03', 'Jane Smith', 13587, 'USD', '2025-02-03'],
             $captured[0]['params'],
         );
     }
@@ -61,7 +61,7 @@ final class InvoiceImporterTest extends TestCase
         $this->importer($connection)->import($file);
 
         self::assertStringContainsString('INSERT INTO invoice', $captured[0]['sql']);
-        self::assertSame(['Frank Green', 67043, 'EUR'], $captured[0]['params']);
+        self::assertSame(['Frank Green', 67043, 'EUR', '2025-02-03'], $captured[0]['params']);
     }
 
     public function testUpdateModeIssuesUpdateStatement(): void
