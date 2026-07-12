@@ -1,0 +1,23 @@
+# VCS / IDE
+.git
+.gitignore
+.idea
+.DS_Store
+
+# Symfony runtime artifacts (regenerated in the image)
+/var/
+/vendor/
+/public/bundles/
+
+# Local env overrides & secrets — never bake into the image
+.env.local
+.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+
+# Tooling / docs not needed at runtime
+/doc/
+/.claude/
+phpunit.xml
+.phpunit.result.cache
+README.md
+CLAUDE.md

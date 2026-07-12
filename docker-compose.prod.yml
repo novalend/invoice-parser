@@ -1,0 +1,14 @@
+# Production overrides — loaded explicitly:
+#   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# No code volume (the app is baked into the image), no host DB port exposure.
+services:
+  app:
+    build:
+      target: prod
+    restart: on-failure
+    # The parser is a one-shot job: run it on demand rather than as a daemon.
+    #   docker-compose -f docker-compose.yml -f docker-compose.prod.yml run --rm app app:parse
+    profiles: ["job"]
+
+  db:
+    restart: unless-stopped

@@ -11,15 +11,19 @@ services:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
 
+    # Auto-tag every invoice file parser so InvoiceImporter can collect them
+    # via #[AutowireIterator('app.invoice_file_parser')].
+    _instanceof:
+        App\Invoice\Import\Parser\InvoiceFileParser:
+            tags: ['app.invoice_file_parser']
+
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
         exclude:
-            - '../src/DependencyInjection/'
-            - '../src/Entity/'
+            # Not services: the Kernel, Doctrine entities, value objects, and enums.
             - '../src/Kernel.php'
-
-    App\Command\:
-        resource: '../src/Command'
-        tags: ['console.command']
+            - '../src/Invoice/Entity/'
+            - '../src/Invoice/Model/'
+            - '../src/Invoice/Import/WriteMode.php'

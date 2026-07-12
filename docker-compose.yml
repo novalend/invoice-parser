@@ -1,31 +1,38 @@
+# Base stack shared by dev and prod.
+# Dev-only tweaks live in docker-compose.override.yml (auto-loaded).
+# Prod overrides live in docker-compose.prod.yml (loaded explicitly with -f).
 services:
   app:
-    build: .
-    image: php:8.2-fpm
-    container_name: symfony_app
-    volumes:
-      - .:/var/www/html
-    working_dir: /var/www/html
+    build:
+      context: .
+      target: prod
+      args:
+        PHP_VERSION: "8.4"
+    image: invoice-parser:latest
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      - SYMFONY_ENV=dev
+      APP_ENV: ${APP_ENV:-prod}
+      DATABASE_URL: "postgresql://app:${POSTGRES_PASSWORD:-!ChangeMe!}@db:5432/app?serverVersion=16&charset=utf8"
     networks:
       - symfony_network
-    depends_on:
-      - db
 
   db:
-    image: postgres:15
-    container_name: postgres_db
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: app
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: '!ChangeMe!'
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
       - symfony_network
-    ports:
-      - "5433:5432"
 
 volumes:
   postgres_data:

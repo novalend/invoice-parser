@@ -1,16 +1,43 @@
 doctrine:
-  dbal:
-    driver: 'pdo_pgsql'
-    url: '%env(DATABASE_URL)%'
-    types:
-      json: Doctrine\DBAL\Types\JsonType  # Si tu utilises des champs JSON dans ta base de données.
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        profiling_collect_backtrace: '%kernel.debug%'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
+        auto_mapping: true
+        mappings:
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Invoice/Entity'
+                prefix: 'App\Invoice\Entity'
+                alias: App
+        controller_resolver:
+            auto_mapping: false
 
-  orm:
-    auto_generate_proxy_classes: true
-    naming_strategy: doctrine.orm.naming_strategy.underscore
-    auto_mapping: true
-    mappings:
-      App\Entity:
-        dir: '%kernel.project_dir%/src/Entity'
-        prefix: 'App\Entity'
-        is_bundle: false
+when@test:
+    doctrine:
+        dbal:
+            # "TEST_TOKEN" is typically set by ParaTest
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

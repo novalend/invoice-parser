@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Invoice\Import;
+
+use App\Invoice\Import\InvoiceWriter;
+use App\Invoice\Import\WriteMode;
+use App\Invoice\Model\InvoiceData;
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Unit-level tests for the writer. The DB boundary is mocked, so these assert
+ * the batching logic and the exact bind parameters produced for each statement
+ * — NOT just that the SQL string looks right. Real SQL execution is proven in
+ * {@see InvoiceWriterIntegrationTest}.
+ */
+final class InvoiceWriterTest extends TestCase
+{
+    /**
+     * @return list<InvoiceData>
+     */
+    private function rows(int $n): array
+    {
+        $rows = [];
+        for ($i = 1; $i <= $n; $i++) {
+            $rows[] = new InvoiceData("Name {$i}", $i * 100, 'EUR');
+        }
+
+        return $rows;
+    }
+
+    public function testInsertBindsFlattenedRowParametersInOrder(): void
+    {
+        $sql = null;
+        $params = null;
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())
+            ->method('executeStatement')
+            ->willReturnCallback(function (string $s, array $p) use (&$sql, &$params): int {
+                $sql = $s;
+                $params = $p;
+
+                return 2;
+            });
+
+        $affected = (new InvoiceWriter($connection))->write([
+            new InvoiceData('Frank Green', 67043, 'EUR'),
+            new InvoiceData('Jane Smith', 13587, 'USD'),
+        ]);
+
+        self::assertSame(2, $affected);
+        self::assertStringContainsString('INSERT INTO invoice (name, amount_cents, currency) VALUES (?, ?, ?), (?, ?, ?)', $sql);
+        // Flattened as [name, cents, currency, name, cents, currency].
+        self::assertSame(['Frank Green', 67043, 'EUR', 'Jane Smith', 13587, 'USD'], $params);
+    }
+
+    public function testUpdateBuildsMatchByNameStatementWithTypeCastsOnFirstRow(): void
+    {
+        $sql = null;
+        $params = null;
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())
+            ->method('executeStatement')
+            ->willReturnCallback(function (string $s, array $p) use (&$sql, &$params): int {
+                $sql = $s;
+                $params = $p;
+
+                return 1;
+            });
+
+        (new InvoiceWriter($connection))->write(
+            [new InvoiceData('Frank Green', 67043, 'EUR')],
+            WriteMode::Update,
+        );
+
+        self::assertStringContainsString('UPDATE invoice AS i', $sql);
+        self::assertStringContainsString('SET amount_cents = v.amount_cents, currency = v.currency', $sql);
+        self::assertStringContainsString('WHERE i.name = v.name', $sql);
+        // First VALUES row carries explicit casts so PostgreSQL infers types.
+        self::assertStringContainsString('(?::text, ?::integer, ?::text)', $sql);
+        self::assertSame(['Frank Green', 67043, 'EUR'], $params);
+    }
+
+    public function testChunksIntoBatchesOfExactSizeAndSumsAffected(): void
+    {
+        $batchParamCounts = [];
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())->method('beginTransaction');
+        $connection->expects($this->once())->method('commit');
+        $connection->expects($this->exactly(3))
+            ->method('executeStatement')
+            ->willReturnCallback(function (string $sql, array $params) use (&$batchParamCounts): int {
+                $rowsInBatch = \count($params) / 3; // 3 columns per row
+                $batchParamCounts[] = (int) $rowsInBatch;
+
+                return (int) $rowsInBatch;
+            });
+
+        $affected = (new InvoiceWriter($connection, batchSize: 4))->write($this->rows(10));
+
+        // 10 rows, batch size 4 => batches of 4, 4, 2.
+        self::assertSame([4, 4, 2], $batchParamCounts);
+        self::assertSame(10, $affected);
+    }
+
+    public function testBatchSizeIsClampedToAtLeastOne(): void
+    {
+        $calls = 0;
+
+        $connection = $this->createMock(Connection::class);
+        $connection->method('executeStatement')
+            ->willReturnCallback(function () use (&$calls): int {
+                ++$calls;
+
+                return 1;
+            });
+
+        // batchSize 0 must clamp to 1 => one statement per row.
+        (new InvoiceWriter($connection, batchSize: 0))->write($this->rows(3));
+
+        self::assertSame(3, $calls);
+    }
+
+    public function testRollsBackAndRethrowsOnFailure(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())->method('beginTransaction');
+        $connection->expects($this->never())->method('commit');
+        $connection->expects($this->once())->method('rollBack');
+        $connection->method('executeStatement')
+            ->willThrowException(new \RuntimeException('boom'));
+
+        $writer = new InvoiceWriter($connection);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('boom');
+        $writer->write($this->rows(3));
+    }
+
+    public function testEmptyInputCommitsWithoutStatements(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())->method('beginTransaction');
+        $connection->expects($this->once())->method('commit');
+        $connection->expects($this->never())->method('executeStatement');
+
+        self::assertSame(0, (new InvoiceWriter($connection))->write([]));
+    }
+}

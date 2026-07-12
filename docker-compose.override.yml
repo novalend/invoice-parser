@@ -1,0 +1,46 @@
+# Development overrides — auto-loaded by `docker-compose up`.
+# NEVER shipped to prod: builds the `dev` stage, bind-mounts the source, and
+# adds a local-only observability stack (PgHero, Postgres query logging)
+services:
+  app:
+    build:
+      target: dev
+    environment:
+      APP_ENV: dev
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  db:
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_preload_libraries=pg_stat_statements"
+      - "-c"
+      - "pg_stat_statements.track=all"
+      - "-c"
+      - "pg_stat_statements.max=10000"
+      - "-c"
+      - "log_min_duration_statement=0"   # 0 = log all statements + their timing
+      - "-c"
+      - "log_line_prefix=%m [%p] %d "
+    volumes:
+      # Runs only on a fresh data volume; `CREATE EXTENSION pg_stat_statements`.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5433:5432"
+
+  # ── PgHero — Postgres performance dashboard ────────────────────────────────
+  # http://localhost:8080  → slow queries, index usage/suggestions, table bloat.
+  pghero:
+    image: ankane/pghero:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://app:${POSTGRES_PASSWORD:-!ChangeMe!}@db:5432/app"
+      PGHERO_STATS_MODE: pg_stat_statements
+    ports:
+      - "8080:8080"
+    networks:
+      - symfony_network
