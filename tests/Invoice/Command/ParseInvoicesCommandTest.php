@@ -9,7 +9,6 @@ use App\Invoice\Import\InvoiceImporter;
 use App\Invoice\Import\InvoiceWriter;
 use App\Invoice\Import\Parser\CsvInvoiceParser;
 use App\Invoice\Import\Parser\JsonInvoiceParser;
-use App\Invoice\Import\WriteMode;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -67,7 +66,7 @@ final class ParseInvoicesCommandTest extends TestCase
         $sql = null;
         $connection = $this->createMock(Connection::class);
         $connection->method('executeStatement')
-            ->willReturnCallback(function (string $s) use (&$sql): int {
+            ->willReturnCallback(static function (string $s) use (&$sql): int {
                 $sql = $s;
 
                 return 1;
@@ -139,7 +138,7 @@ final class ParseInvoicesCommandTest extends TestCase
 
     private function writeFile(string $extension, string $contents): string
     {
-        $file = sys_get_temp_dir() . '/inv_' . uniqid('', true) . $extension;
+        $file = sys_get_temp_dir().'/inv_'.uniqid('', true).$extension;
         file_put_contents($file, $contents);
         $this->tempFiles[] = $file;
 

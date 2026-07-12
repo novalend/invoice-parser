@@ -34,7 +34,7 @@ final class InvoiceWriterIntegrationTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $container = static::getContainer();
+        $container = self::getContainer();
 
         $this->connection = $container->get('doctrine.dbal.default_connection');
         $this->em = $container->get(EntityManagerInterface::class);

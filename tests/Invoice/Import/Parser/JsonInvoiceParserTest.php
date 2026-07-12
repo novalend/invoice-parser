@@ -98,7 +98,7 @@ final class JsonInvoiceParserTest extends TestCase
      */
     private function parse(string $file): array
     {
-        return iterator_to_array((new JsonInvoiceParser())->parse($file), false);
+        return iterator_to_array(new JsonInvoiceParser()->parse($file), false);
     }
 
     /**
@@ -111,7 +111,7 @@ final class JsonInvoiceParserTest extends TestCase
 
     private function writeRaw(string $extension, string $contents): string
     {
-        $file = sys_get_temp_dir() . '/inv_' . uniqid('', true) . $extension;
+        $file = sys_get_temp_dir().'/inv_'.uniqid('', true).$extension;
         file_put_contents($file, $contents);
         $this->tempFiles[] = $file;
 

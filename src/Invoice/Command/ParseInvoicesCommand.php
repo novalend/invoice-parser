@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class ParseInvoicesCommand extends Command
 {
     /** @var string[] */
-    private const DEFAULT_FILES = ['data/invoices.json', 'data/invoices.csv'];
+    private const array DEFAULT_FILES = ['data/invoices.json', 'data/invoices.csv'];
 
     public function __construct(
         private readonly InvoiceImporter $importer,
@@ -45,7 +45,7 @@ final class ParseInvoicesCommand extends Command
                 'mode',
                 'm',
                 InputOption::VALUE_REQUIRED,
-                sprintf(
+                \sprintf(
                     'How to push data: "%s" (default) or "%s" (update rows matched by name).',
                     WriteMode::Insert->value,
                     WriteMode::Update->value,
@@ -63,7 +63,7 @@ final class ParseInvoicesCommand extends Command
         $modeValue = (string) $input->getOption('mode');
         $mode = WriteMode::tryFrom($modeValue);
         if (null === $mode) {
-            $io->error(sprintf(
+            $io->error(\sprintf(
                 'Invalid mode "%s". Expected "%s" or "%s".',
                 $modeValue,
                 WriteMode::Insert->value,
@@ -78,9 +78,9 @@ final class ParseInvoicesCommand extends Command
         foreach ($files as $file) {
             try {
                 $affected = $this->importer->import($this->resolvePath($file), $mode);
-                $io->success(sprintf('%s %d invoice(s) from "%s".', $verb, $affected, $file));
+                $io->success(\sprintf('%s %d invoice(s) from "%s".', $verb, $affected, $file));
             } catch (\Throwable $e) {
-                $io->error(sprintf('Failed to import "%s": %s', $file, $e->getMessage()));
+                $io->error(\sprintf('Failed to import "%s": %s', $file, $e->getMessage()));
 
                 return Command::FAILURE;
             }
@@ -91,6 +91,6 @@ final class ParseInvoicesCommand extends Command
 
     private function resolvePath(string $file): string
     {
-        return str_starts_with($file, '/') ? $file : $this->projectDir . '/' . $file;
+        return str_starts_with($file, '/') ? $file : $this->projectDir.'/'.$file;
     }
 }

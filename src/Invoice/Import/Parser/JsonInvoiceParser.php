@@ -21,21 +21,17 @@ final class JsonInvoiceParser implements InvoiceFileParser
     public function parse(string $filePath): iterable
     {
         $raw = @file_get_contents($filePath);
-        
-        if ($raw === false) {
-            throw new \RuntimeException(sprintf('Unable to read file "%s".', $filePath));
+
+        if (false === $raw) {
+            throw new \RuntimeException(\sprintf('Unable to read file "%s".', $filePath));
         }
 
         try {
             /** @var array<int, array<string, mixed>> $rows */
             $rows = json_decode($raw, true, 512, \JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw new \RuntimeException(
-                sprintf('Invalid JSON in "%s": %s', $filePath, $e->getMessage()),
-                0,
-                $e,
-            );
-        }        
+            throw new \RuntimeException(\sprintf('Invalid JSON in "%s": %s', $filePath, $e->getMessage()), 0, $e);
+        }
 
         foreach ($rows as $row) {
             yield new InvoiceData(

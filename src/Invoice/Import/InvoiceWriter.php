@@ -26,15 +26,15 @@ use Doctrine\DBAL\Connection;
  * a file of N rows costs ceil(N / batchSize) round-trips instead of N. SQL is
  * parameterized (prepared statements), so injection is not possible.
  */
-final class InvoiceWriter
+final readonly class InvoiceWriter
 {
     /** PostgreSQL caps a statement at 65535 bind params; at 4/row that is ~16k rows. */
-    private const MAX_BATCH_SIZE = 16000;
+    private const int MAX_BATCH_SIZE = 16000;
 
-    private readonly int $batchSize;
+    private int $batchSize;
 
     public function __construct(
-        private readonly Connection $connection,
+        private Connection $connection,
         int $batchSize = 1000,
     ) {
         $this->batchSize = max(1, min($batchSize, self::MAX_BATCH_SIZE));
@@ -64,7 +64,7 @@ final class InvoiceWriter
                 }
             }
 
-            if ($batch !== []) {
+            if ([] !== $batch) {
                 $affected += $this->flush($batch, $mode);
             }
 
@@ -102,8 +102,8 @@ final class InvoiceWriter
         $rowPlaceholders = implode(', ', array_fill(0, \count($batch), '(?, ?, ?, ?, NOW(), NOW())'));
 
         $sql = 'INSERT INTO invoice (name, amount_cents, currency, invoice_date, created_at, updated_at) '
-            . 'VALUES ' . $rowPlaceholders . ' '
-            . 'ON CONFLICT (name, amount_cents, currency, invoice_date) DO NOTHING';
+            .'VALUES '.$rowPlaceholders.' '
+            .'ON CONFLICT (name, amount_cents, currency, invoice_date) DO NOTHING';
 
         return (int) $this->connection->executeStatement($sql, $this->flattenParams($batch));
     }
@@ -118,15 +118,15 @@ final class InvoiceWriter
     private function flushUpdate(array $batch): int
     {
         $rows = [];
-        foreach ($batch as $i => $_) {
+        foreach (array_keys($batch) as $i) {
             $rows[] = 0 === $i ? '(?::text, ?::integer, ?::text, ?::date)' : '(?, ?, ?, ?)';
         }
 
         $sql = 'UPDATE invoice AS i '
-            . 'SET amount_cents = v.amount_cents, currency = v.currency, '
-            . 'invoice_date = v.invoice_date, updated_at = NOW() '
-            . 'FROM (VALUES ' . implode(', ', $rows) . ') AS v(name, amount_cents, currency, invoice_date) '
-            . 'WHERE i.name = v.name';
+            .'SET amount_cents = v.amount_cents, currency = v.currency, '
+            .'invoice_date = v.invoice_date, updated_at = NOW() '
+            .'FROM (VALUES '.implode(', ', $rows).') AS v(name, amount_cents, currency, invoice_date) '
+            .'WHERE i.name = v.name';
 
         return (int) $this->connection->executeStatement($sql, $this->flattenParams($batch));
     }

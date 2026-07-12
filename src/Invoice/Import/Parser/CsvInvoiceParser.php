@@ -13,7 +13,7 @@ use App\Invoice\Model\Money;
  */
 final class CsvInvoiceParser implements InvoiceFileParser
 {
-    private const DELIMITER = "\t";
+    private const string DELIMITER = "\t";
 
     public function supports(string $filePath): bool
     {
@@ -23,8 +23,8 @@ final class CsvInvoiceParser implements InvoiceFileParser
     public function parse(string $filePath): iterable
     {
         $lines = @file($filePath, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
-        if ($lines === false) {
-            throw new \RuntimeException(sprintf('Unable to read file "%s".', $filePath));
+        if (false === $lines) {
+            throw new \RuntimeException(\sprintf('Unable to read file "%s".', $filePath));
         }
 
         foreach ($lines as $line) {
@@ -32,10 +32,10 @@ final class CsvInvoiceParser implements InvoiceFileParser
             $cols = str_getcsv($line, self::DELIMITER, '"', '');
 
             yield new InvoiceData(
-                name: (string) ($cols[2] ?? ''),
+                name: $cols[2] ?? '',
                 amountCents: Money::toCents($cols[0] ?? 0),
-                currency: (string) ($cols[1] ?? ''),
-                date: isset($cols[3]) ? (string) $cols[3] : null,
+                currency: $cols[1] ?? '',
+                date: $cols[3] ?? null,
             );
         }
     }

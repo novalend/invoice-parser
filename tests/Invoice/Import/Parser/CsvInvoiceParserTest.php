@@ -100,7 +100,7 @@ final class CsvInvoiceParserTest extends TestCase
      */
     private function parse(string $file): array
     {
-        return iterator_to_array((new CsvInvoiceParser())->parse($file), false);
+        return iterator_to_array(new CsvInvoiceParser()->parse($file), false);
     }
 
     /**
@@ -108,8 +108,8 @@ final class CsvInvoiceParserTest extends TestCase
      */
     private function writeCsv(array $lines): string
     {
-        $file = sys_get_temp_dir() . '/inv_' . uniqid('', true) . '.csv';
-        file_put_contents($file, implode("\n", $lines) . "\n");
+        $file = sys_get_temp_dir().'/inv_'.uniqid('', true).'.csv';
+        file_put_contents($file, implode("\n", $lines)."\n");
         $this->tempFiles[] = $file;
 
         return $file;

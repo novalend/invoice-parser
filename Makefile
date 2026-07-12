@@ -3,7 +3,8 @@ APP := $(DC) exec -T app
 COUNT ?= 10000
 
 .PHONY: help up down build reset-db install migrate test \
-        bench bench-heavy db-log pghero
+        bench bench-heavy db-log pghero \
+        lint phpstan cs cs-fix rector rector-fix
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -30,6 +31,24 @@ migrate: ## Run Doctrine migrations
 
 test: ## Run PHPUnit
 	$(APP) php vendor/bin/phpunit
+
+## ── Code quality ─────────────────────────────────────────────────────────────
+lint: cs phpstan ## Run all read-only checks (style + static analysis)
+
+phpstan: ## Static analysis (PHPStan level 8)
+	$(APP) php vendor/bin/phpstan analyse --memory-limit=512M
+
+cs: ## Report code-style violations (PHP-CS-Fixer, no changes)
+	$(APP) php vendor/bin/php-cs-fixer check --diff
+
+cs-fix: ## Apply code-style fixes (PHP-CS-Fixer)
+	$(APP) php vendor/bin/php-cs-fixer fix
+
+rector: ## Preview automated refactorings (Rector, no changes)
+	$(APP) php vendor/bin/rector process --dry-run
+
+rector-fix: ## Apply automated refactorings (Rector)
+	$(APP) php vendor/bin/rector process
 
 ## ── Observability ────────────────────────────────────────────────────────────
 pghero: ## PgHero — SQL performance dashboard

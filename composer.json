@@ -22,7 +22,8 @@
         "allow-plugins": {
             "php-http/discovery": true,
             "symfony/flex": true,
-            "symfony/runtime": true
+            "symfony/runtime": true,
+            "phpstan/extension-installer": true
         },
         "sort-packages": true
     },
@@ -55,7 +56,24 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
+        ],
+        "phpstan": "phpstan analyse --memory-limit=512M",
+        "cs-check": "php-cs-fixer check --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "rector-check": "rector process --dry-run",
+        "rector-fix": "rector process",
+        "lint": [
+            "@cs-check",
+            "@phpstan"
         ]
+    },
+    "scripts-descriptions": {
+        "phpstan": "Run PHPStan static analysis (level 8)",
+        "cs-check": "Report PHP-CS-Fixer style violations without changing files",
+        "cs-fix": "Apply PHP-CS-Fixer style fixes",
+        "rector-check": "Preview Rector refactorings without changing files",
+        "rector-fix": "Apply Rector automated refactorings",
+        "lint": "Run all read-only quality checks (cs-check + phpstan)"
     },
     "conflict": {
         "symfony/symfony": "*"
@@ -67,7 +85,14 @@
         }
     },
     "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3",
+        "phpstan/extension-installer": "^1",
+        "phpstan/phpstan": "^2",
+        "phpstan/phpstan-doctrine": "^2",
+        "phpstan/phpstan-phpunit": "^2",
+        "phpstan/phpstan-symfony": "^2",
         "phpunit/phpunit": "^11.5",
+        "rector/rector": "^2",
         "symfony/phpunit-bridge": "8.1.*"
     }
 }

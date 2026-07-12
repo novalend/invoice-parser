@@ -11,15 +11,15 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * Orchestrates an invoice import: reads a file with the format parser that
  * supports it, then hands the parsed rows to the writer for persistence.
  */
-final class InvoiceImporter
+final readonly class InvoiceImporter
 {
     /**
      * @param iterable<InvoiceFileParser> $fileParsers
      */
     public function __construct(
         #[AutowireIterator('app.invoice_file_parser')]
-        private readonly iterable $fileParsers,
-        private readonly InvoiceWriter $writer,
+        private iterable $fileParsers,
+        private InvoiceWriter $writer,
     ) {
     }
 
@@ -34,8 +34,6 @@ final class InvoiceImporter
             }
         }
 
-        throw new \InvalidArgumentException(
-            sprintf('No parser supports file "%s".', $filePath),
-        );
+        throw new \InvalidArgumentException(\sprintf('No parser supports file "%s".', $filePath));
     }
 }

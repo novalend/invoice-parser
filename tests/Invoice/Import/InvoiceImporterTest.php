@@ -103,7 +103,7 @@ final class InvoiceImporterTest extends TestCase
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('executeStatement')
-            ->willReturnCallback(function (string $sql, array $params) use (&$captured, $returns): int {
+            ->willReturnCallback(static function (string $sql, array $params) use (&$captured, $returns): int {
                 $captured[] = ['sql' => $sql, 'params' => $params];
 
                 return $returns;
@@ -114,7 +114,7 @@ final class InvoiceImporterTest extends TestCase
 
     private function writeFile(string $extension, string $contents): string
     {
-        $file = sys_get_temp_dir() . '/inv_' . uniqid('', true) . $extension;
+        $file = sys_get_temp_dir().'/inv_'.uniqid('', true).$extension;
         file_put_contents($file, $contents);
         $this->tempFiles[] = $file;
 

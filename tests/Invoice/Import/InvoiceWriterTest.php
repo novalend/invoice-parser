@@ -18,19 +18,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class InvoiceWriterTest extends TestCase
 {
-    /**
-     * @return list<InvoiceData>
-     */
-    private function rows(int $n): array
-    {
-        $rows = [];
-        for ($i = 1; $i <= $n; $i++) {
-            $rows[] = new InvoiceData("Name {$i}", $i * 100, 'EUR');
-        }
-
-        return $rows;
-    }
-
     public function testInsertBindsFlattenedRowParametersInOrder(): void
     {
         $sql = null;
@@ -39,22 +26,23 @@ final class InvoiceWriterTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->once())
             ->method('executeStatement')
-            ->willReturnCallback(function (string $s, array $p) use (&$sql, &$params): int {
+            ->willReturnCallback(static function (string $s, array $p) use (&$sql, &$params): int {
                 $sql = $s;
                 $params = $p;
 
                 return 2;
             });
 
-        $affected = (new InvoiceWriter($connection))->write([
+        $affected = new InvoiceWriter($connection)->write([
             new InvoiceData('Frank Green', 67043, 'EUR'),
             new InvoiceData('Jane Smith', 13587, 'USD'),
         ]);
 
         self::assertSame(2, $affected);
+        self::assertIsString($sql);
         self::assertStringContainsString(
             'INSERT INTO invoice (name, amount_cents, currency, invoice_date, created_at, updated_at) '
-            . 'VALUES (?, ?, ?, ?, NOW(), NOW()), (?, ?, ?, ?, NOW(), NOW())',
+            .'VALUES (?, ?, ?, ?, NOW(), NOW()), (?, ?, ?, ?, NOW(), NOW())',
             $sql,
         );
         // Idempotent insert: duplicates on the identity tuple are skipped.
@@ -74,18 +62,19 @@ final class InvoiceWriterTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->once())
             ->method('executeStatement')
-            ->willReturnCallback(function (string $s, array $p) use (&$sql, &$params): int {
+            ->willReturnCallback(static function (string $s, array $p) use (&$sql, &$params): int {
                 $sql = $s;
                 $params = $p;
 
                 return 1;
             });
 
-        (new InvoiceWriter($connection))->write(
+        new InvoiceWriter($connection)->write(
             [new InvoiceData('Frank Green', 67043, 'EUR', '2025-02-03')],
             WriteMode::Update,
         );
 
+        self::assertIsString($sql);
         self::assertStringContainsString('UPDATE invoice AS i', $sql);
         self::assertStringContainsString(
             'SET amount_cents = v.amount_cents, currency = v.currency, invoice_date = v.invoice_date, updated_at = NOW()',
@@ -106,14 +95,14 @@ final class InvoiceWriterTest extends TestCase
         $connection->expects($this->once())->method('commit');
         $connection->expects($this->exactly(3))
             ->method('executeStatement')
-            ->willReturnCallback(function (string $sql, array $params) use (&$batchParamCounts): int {
+            ->willReturnCallback(static function (string $sql, array $params) use (&$batchParamCounts): int {
                 $rowsInBatch = \count($params) / 4; // 4 bind params per row
                 $batchParamCounts[] = (int) $rowsInBatch;
 
                 return (int) $rowsInBatch;
             });
 
-        $affected = (new InvoiceWriter($connection, batchSize: 4))->write($this->rows(10));
+        $affected = new InvoiceWriter($connection, batchSize: 4)->write($this->rows(10));
 
         // 10 rows, batch size 4 => batches of 4, 4, 2.
         self::assertSame([4, 4, 2], $batchParamCounts);
@@ -126,14 +115,14 @@ final class InvoiceWriterTest extends TestCase
 
         $connection = $this->createMock(Connection::class);
         $connection->method('executeStatement')
-            ->willReturnCallback(function () use (&$calls): int {
+            ->willReturnCallback(static function () use (&$calls): int {
                 ++$calls;
 
                 return 1;
             });
 
         // batchSize 0 must clamp to 1 => one statement per row.
-        (new InvoiceWriter($connection, batchSize: 0))->write($this->rows(3));
+        new InvoiceWriter($connection, batchSize: 0)->write($this->rows(3));
 
         self::assertSame(3, $calls);
     }
@@ -161,6 +150,19 @@ final class InvoiceWriterTest extends TestCase
         $connection->expects($this->once())->method('commit');
         $connection->expects($this->never())->method('executeStatement');
 
-        self::assertSame(0, (new InvoiceWriter($connection))->write([]));
+        self::assertSame(0, new InvoiceWriter($connection)->write([]));
+    }
+
+    /**
+     * @return list<InvoiceData>
+     */
+    private function rows(int $n): array
+    {
+        $rows = [];
+        for ($i = 1; $i <= $n; ++$i) {
+            $rows[] = new InvoiceData("Name {$i}", $i * 100, 'EUR');
+        }
+
+        return $rows;
     }
 }

@@ -1,0 +1,11 @@
+parameters:
+    level: 8
+    tmpDir: var/cache/phpstan
+    paths:
+        - src
+        - tests
+    # Symfony container XML for accurate service/console analysis.
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    # Fail on unmatched baseline/ignore entries so the config stays honest.
+    reportUnmatchedIgnoredErrors: true
