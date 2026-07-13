@@ -18,6 +18,7 @@ base propre, testée, performante et prête pour la production.
 | [07 — Ajouter un parser](07-add-new-parser.md) | Guide : supporter un nouveau format (exemple XML) |
 | [08 — Qualité de code](08-qualite-code.md) | PHPStan, PHP-CS-Fixer, Rector : analyse statique et style |
 | [09 — Travailler avec l'IA](09-work-with-ai.md) | Claude Code + skills : contexte, déclenchement, exemples |
+| [10 — Et après ?](10-what-next.md) | Roadmap produit & finance : features, bonnes pratiques comptables, performance |
 
 ## En un coup d'œil
 
