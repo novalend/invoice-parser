@@ -1,13 +1,16 @@
 services:
   app:
     build: .
-    image: php:8.2-fpm
     container_name: symfony_app
     volumes:
       - .:/var/www/html
     working_dir: /var/www/html
     environment:
       - SYMFONY_ENV=dev
+      - XDEBUG_MODE=${XDEBUG_MODE:-debug,coverage}
+      - PHP_IDE_CONFIG=serverName=invoice-parser
+    extra_hosts:
+      - host.docker.internal:host-gateway
     networks:
       - symfony_network
     depends_on:
